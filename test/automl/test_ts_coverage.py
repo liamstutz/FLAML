@@ -648,16 +648,18 @@ class TestNormalizeTsData:
         result = normalize_ts_data(X, ["target"], "time", y)
         assert "target" in result.columns
 
-    def test_dataframe_targets_follow_feature_rows(self):
+    @pytest.mark.parametrize("feature_index", [[10, 20, 30], [7, 7, 8]])
+    def test_dataframe_targets_follow_feature_rows(self, feature_index):
         from flaml.automl.time_series.ts_data import TimeSeriesDataset
 
-        X = pd.DataFrame({"time": pd.date_range("2020-01-01", periods=3)}, index=[10, 20, 30])
-        y = pd.DataFrame({"sales": [1, 2, 3], "cost": [4, 5, 6]})
+        X = pd.DataFrame({"time": pd.date_range("2020-01-01", periods=3)}, index=feature_index)
+        sales = pd.array([10, pd.NA, 30], dtype="Int64")
+        y = pd.DataFrame({"sales": sales, "cost": [4, 5, 6]})
         original = y.copy()
 
         result = TimeSeriesDataset.to_dataframe(X, y, ["sales", "cost"], "time")
 
-        pd.testing.assert_frame_equal(result, X.assign(sales=[1, 2, 3], cost=[4, 5, 6]))
+        pd.testing.assert_frame_equal(result, X.assign(sales=sales, cost=[4, 5, 6]))
         pd.testing.assert_frame_equal(y, original)
 
     def test_dataframe_and_series_targets_use_same_order(self):
